@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CineStream — Movies & Series</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b0d10;--bg2:#101317;--card:#141922;--muted:#8b96a5;--text:#e8edf2;--brand:#7c5cff;--brand2:#49d0ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#0c1016 40%,#0b0d10);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    a{color:inherit}
+    .container{max-width:1200px;margin-inline:auto;padding:24px}
+    header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,rgba(11,13,16,.98),rgba(11,13,16,.7) 65%,transparent);backdrop-filter: blur(6px)}
+    .nav{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+    .logo{width:36px;height:36px;background:radial-gradient(120% 120% at 30% 30%, var(--brand2) 0%, var(--brand) 60%, #1b103f 100%);border-radius:10px;box-shadow:0 10px 25px rgba(76,64,255,.35), inset 0 0 20px rgba(255,255,255,.1)}
+    .searchbar{display:flex;gap:10px;align-items:center;width:min(560px,100%)}
+    .searchbar input{flex:1;background:#0e131a;border:1px solid rgba(255,255,255,.08);color:var(--text);padding:12px 14px;border-radius:14px;outline:none}
+    .pill{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(180deg,#121826,#0f1520);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+    .select, select{appearance:none;background:transparent;border:none;color:var(--text);font:inherit}
+    .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+    @media (max-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
+    @media (max-width:800px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
+    .card{position:relative;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.06);cursor:pointer;transition:transform .25s ease, box-shadow .25s ease}
+    .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+    .poster{aspect-ratio:2/3;width:100%;background:#0e1218 center/cover no-repeat;display:block}
+    .meta{position:absolute;inset:auto 10px 10px 10px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.65));padding:10px;border-radius:10px}
+    .title{font-weight:700;font-size:.95rem}
+    .chip{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:.7rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);margin-right:6px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+    .toolbar .pill{gap:8px}
+    .info{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.9rem}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter: blur(3px);z-index:60}
+    .modal.open{display:flex}
+    .sheet{width:min(960px,96vw);background:linear-gradient(180deg,#111723,#0b0f15);border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+    .sheet .top{position:relative}
+    .close{position:absolute;right:10px;top:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);width:38px;height:38px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+    video{width:100%;max-height:60vh;background:#000}
+    .sheet .body{display:grid;grid-template-columns: 1fr 320px;gap:18px;padding:16px}
+    @media (max-width:900px){.sheet .body{grid-template-columns:1fr}}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:linear-gradient(180deg,#2b3243,#1a2232);border:1px solid rgba(255,255,255,.1);color:var(--text);padding:10px 12px;border-radius:12px;cursor:pointer}
+    button.primary{background:linear-gradient(180deg,var(--brand2),var(--brand));border:none}
+    .synopsis{color:#c8d2df;line-height:1.55}
+    .side{background:linear-gradient(180deg,#0f1520,#0c1118);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:12px}
+    .side h4{margin:.3rem 0 .6rem 0}
+    .list{display:flex;flex-direction:column;gap:8px;color:#bec8d6}
+    .list div{display:flex;justify-content:space-between;gap:14px}
+    .watchlist{position:relative}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand"><div class="logo"></div> <span>CineStream</span></div>
+      <div class="searchbar">
+        <input id="search" placeholder="Search titles, cast, or genres…" />
+      </div>
+      <div class="info">
+        <span id="count">0</span>&nbsp;results
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="toolbar">
+      <div class="pill"><strong>Type:</strong>
+        <select id="type"><option value="all">All</option><option>Movie</option><option>Series</option></select>
+      </div>
+      <div class="pill"><strong>Genre:</strong>
+        <select id="genre"><option value="all">All</option><option>Action</option><option>Drama</option><option>Comedy</option><option>Adventure</option><option>Sci‑Fi</option><option>Animation</option></select>
+      </div>
+      <div class="pill"><strong>Sort:</strong>
+        <select id="sort">
+          <option value="trending">Trending</option>
+          <option value="az">A → Z</option>
+          <option value="year">Year</option>
+        </select>
+      </div>
+      <div class="pill watchlist" id="openWatchlist" title="Your Watchlist">★ Watchlist</div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- Player Modal -->
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <div class="top">
+        <div class="close" id="closeModal" aria-label="Close">✕</div>
+        <video id="player" controls playsinline></video>
+      </div>
+      <div class="body">
+        <div>
+          <h2 id="mTitle"></h2>
+          <div class="actions">
+            <button id="btnPlay" class="primary">▶ Play / Resume</button>
+            <button id="btnAdd">＋ Add to Watchlist</button>
+            <button id="btnReset">⟲ Reset Progress</button>
+          </div>
+          <p class="synopsis" id="mOverview"></p>
+        </div>
+        <div class="side">
+          <h4>Details</h4>
+          <div class="list">
+            <div><span>Type</span><span id="mType"></span></div>
+            <div><span>Year</span><span id="mYear"></span></div>
+            <div><span>Genres</span><span id="mGenres"></span></div>
+            <div><span>Runtime</span><span id="mRuntime"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dependencies: HLS.js only when needed -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+
+  <script>
+  /**
+   * 🔧 How to add your own uploads (Cloudinary, S3, etc.)
+   * - MP4 direct link example (Cloudinary):
+   *   https://res.cloudinary.com/<cloud_name>/video/upload/<public_id>.mp4
+   * - HLS (.m3u8) adaptive link (recommended for streaming):
+   *   https://res.cloudinary.com/<cloud_name>/video/upload/sp_auto/<public_id>.m3u8
+   * - Poster images can be any public URL (JPG/PNG/WebP).
+   * - Optional subtitles: supply WebVTT (.vtt) URL.
+   */
+
+  const catalog = [
+    {
+      id: 'bbb',
+      title: 'Big Buck Bunny',
+      type: 'Movie',
+      year: 2008,
+      genres: ['Animation','Comedy'],
+      runtime: 596,
+      overview: 'A cheerful rabbit seeks fun until two rodents cause trouble in the forest.',
+      poster: 'https://imagecdn.app/v1/images/https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Big.Buck.Bunny.1080p.Cover.png/600x900.webp',
+      // HLS stream (public demo) falls back to MP4 if HLS not supported
+      sources: [{
+        label: 'HLS',
+        src: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+        type: 'application/vnd.apple.mpegurl'
+      },{
+        label: 'MP4 720p',
+        src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+        type: 'video/mp4'
+      }],
+      subtitles: [{
+        label: 'English',
+        src: 'https://gistcdn.githack.com/akalankauk/8c7c8c4eb8fa0b342bcd0ef9b6a7f0f1/raw/bbb-en.vtt',
+        srclang: 'en',
+        default: true
+      }]
+    },
+    {
+      id: 'sintel',
+      title: 'Sintel',
+      type: 'Movie',
+      year: 2010,
+      genres: ['Action','Adventure'],
+      runtime: 888,
+      overview: 'A young woman goes on a perilous quest to find her pet dragon.',
+      poster: 'https://imagecdn.app/v1/images/https://upload.wikimedia.org/wikipedia/commons/3/3e/Sintel_poster.jpg/600x900.webp',
+      sources: [{
+        label: 'MP4 720p',
+        src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+        type: 'video/mp4'
+      }]
+    },
+    {
+      id: 'tears-of-steel',
+      title: 'Tears of Steel',
+      type: 'Movie',
+      year: 2012,
+      genres: ['Sci‑Fi','Drama'],
+      runtime: 734,
+      overview: 'A science‑fiction short about love and robots in Amsterdam.',
+      poster: 'https://imagecdn.app/v1/images/https://mango.blender.org/wp-content/uploads/2013/05/ToS_poster-691x1024.jpg/600x900.webp',
+      sources: [{
+        label: 'MP4 720p',
+        src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+        type: 'video/mp4'
+      }]
+    },
+    {
+      id: 'series-sample',
+      title: 'Galactic Roads',
+      type: 'Series',
+      year: 2024,
+      genres: ['Sci‑Fi','Drama'],
+      runtime: 1800,
+      overview: 'A young crew charts unknown space while juggling messy relationships.',
+      poster: 'https://picsum.photos/seed/galactic/600/900',
+      seasons: [
+        { name: 'Season 1', episodes: [
+          { name: 'S1E1 — Launch Day', src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', type:'video/mp4' },
+          { name: 'S1E2 — Solar Winds', src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', type:'video/mp4' }
+        ]}
+      ]
+    }
+  ];
+
+  const els = {
+    grid: document.getElementById('grid'),
+    search: document.getElementById('search'),
+    type: document.getElementById('type'),
+    genre: document.getElementById('genre'),
+    sort: document.getElementById('sort'),
+    count: document.getElementById('count'),
+    modal: document.getElementById('modal'),
+    close: document.getElementById('closeModal'),
+    player: document.getElementById('player'),
+    mTitle: document.getElementById('mTitle'),
+    mOverview: document.getElementById('mOverview'),
+    mType: document.getElementById('mType'),
+    mYear: document.getElementById('mYear'),
+    mGenres: document.getElementById('mGenres'),
+    mRuntime: document.getElementById('mRuntime'),
+    btnPlay: document.getElementById('btnPlay'),
+    btnAdd: document.getElementById('btnAdd'),
+    btnReset: document.getElementById('btnReset'),
+    openWatchlist: document.getElementById('openWatchlist'),
+  };
+
+  let state = { q:'', type:'all', genre:'all', sort:'trending' };
+  let current = null; // currently opened item
+  let hls = null; // Hls.js instance
+
+  const fmtTime = s=>{
+    s = Math.max(0, Math.floor(s||0));
+    const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+    return [h?String(h).padStart(2,'0'):null,String(m).padStart(2,'0'),String(ss).padStart(2,'0')].filter(Boolean).join(':');
+  }
+
+  const getProgress = id => Number(localStorage.getItem('progress:'+id)||0);
+  const setProgress = (id, t) => localStorage.setItem('progress:'+id, String(t|0));
+  const inWatchlist = id => (JSON.parse(localStorage.getItem('watchlist')||'[]')).includes(id);
+  const toggleWatchlist = id => {
+    const list = new Set(JSON.parse(localStorage.getItem('watchlist')||'[]'));
+    if(list.has(id)) list.delete(id); else list.add(id);
+    localStorage.setItem('watchlist', JSON.stringify([...list]));
+  }
+
+  function render(){
+    const q = state.q.toLowerCase();
+    let items = catalog.filter(x=>{
+      const t = (x.title+ ' '+(x.genres||[]).join(' ')).toLowerCase();
+      const okQ = !q || t.includes(q);
+      const okType = state.type==='all' || x.type===state.type;
+      const okGen = state.genre==='all' || (x.genres||[]).includes(state.genre);
+      return okQ && okType && okGen;
+    });
+
+    if(state.sort==='az') items.sort((a,b)=>a.title.localeCompare(b.title));
+    if(state.sort==='year') items.sort((a,b)=>b.year-a.year);
+
+    els.grid.innerHTML = '';
+    items.forEach(x=>{
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img class="poster" loading="lazy" src="${x.poster}" alt="${x.title}">
+        <div class="meta">
+          <div class="title">${x.title}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+            <div>
+              ${(x.genres||[]).slice(0,2).map(g=>`<span class='chip'>${g}</span>`).join('')}
+            </div>
+            <div class="chip" title="${inWatchlist(x.id)?'In':''} Watchlist">${inWatchlist(x.id)?'★':'☆'}</div>
+          </div>
+        </div>`;
+      card.addEventListener('click',()=>openItem(x));
+      els.grid.appendChild(card);
+    })
+    els.count.textContent = items.length;
+  }
+
+  function openItem(item){
+    current = item;
+    els.modal.classList.add('open');
+    els.mTitle.textContent = item.title;
+    els.mOverview.textContent = item.overview||'';
+    els.mType.textContent = item.type;
+    els.mYear.textContent = item.year||'';
+    els.mGenres.textContent = (item.genres||[]).join(', ');
+    els.mRuntime.textContent = fmtTime(item.runtime||0);
+
+    loadVideo(item);
+
+    els.btnAdd.textContent = inWatchlist(item.id)?'✓ In Watchlist':'＋ Add to Watchlist';
+    els.btnPlay.onclick = ()=>{ els.player.play(); };
+    els.btnReset.onclick = ()=>{ setProgress(item.id,0); els.player.currentTime = 0; };
+    els.btnAdd.onclick = ()=>{ toggleWatchlist(item.id); els.btnAdd.textContent = inWatchlist(item.id)?'✓ In Watchlist':'＋ Add to Watchlist'; render(); };
+  }
+
+  function closeModal(){
+    if(hls){ hls.destroy(); hls = null; }
+    els.player.pause();
+    els.player.removeAttribute('src');
+    els.player.innerHTML = '';
+    els.modal.classList.remove('open');
+  }
+
+  function loadVideo(item){
+    // Clear previous tracks
+    els.player.innerHTML = '';
+
+    // Add subtitles if present
+    (item.subtitles||[]).forEach(t=>{
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = t.label;
+      track.srclang = t.srclang||'en';
+      track.src = t.src;
+      if(t.default) track.default = true;
+      els.player.appendChild(track);
+    });
+
+    // If Series with seasons, let user pick an episode
+    if(item.type==='Series' && item.seasons){
+      const ep = item.seasons[0].episodes[0];
+      attachSource(ep.src, ep.type);
+    } else {
+      // Prefer HLS if available
+      const hlsSrc = (item.sources||[]).find(s=>/m3u8|application\/vnd\.apple\.mpegurl/.test(s.src)||s.type==='application/vnd.apple.mpegurl');
+      const mp4Src = (item.sources||[]).find(s=>/mp4/.test(s.type)||/\.mp4($|\?)/.test(s.src));
+      if(hlsSrc) attachSource(hlsSrc.src, 'application/vnd.apple.mpegurl');
+      else if(mp4Src) attachSource(mp4Src.src, 'video/mp4');
+    }
+
+    function attachSource(src, type){
+      if(Hls.isSupported() && type.includes('mpegurl')){
+        hls = new Hls();
+        hls.loadSource(src);
+        hls.attachMedia(els.player);
+        hls.on(Hls.Events.MANIFEST_PARSED, ()=>{
+          const t = getProgress(current.id);
+          if(t) els.player.currentTime = t;
+          els.player.play();
+        });
+      } else if(els.player.canPlayType(type)){
+        els.player.src = src;
+        els.player.addEventListener('loadedmetadata',()=>{
+          const t = getProgress(current.id);
+          if(t) els.player.currentTime = t;
+          els.player.play();
+        }, {once:true});
+      } else {
+        els.player.outerHTML = `<div style="padding:20px">Your browser cannot play this source. Try a different one.</div>`
+      }
+    }
+
+    // Save progress every 5s
+    els.player.ontimeupdate = ()=>{
+      if(!current) return;
+      if(!els.player.duration || !isFinite(els.player.duration)) return;
+      if(els.player.currentTime>5) setProgress(current.id, els.player.currentTime);
+    }
+  }
+
+  // Watchlist panel (simple alert for demo)
+  els.openWatchlist.addEventListener('click',()=>{
+    const ids = JSON.parse(localStorage.getItem('watchlist')||'[]');
+    const items = catalog.filter(c=>ids.includes(c.id));
+    if(!items.length) return alert('Your watchlist is empty. Click a title and press "Add to Watchlist".');
+    alert('Watchlist:\n\n'+items.map(i=>`• ${i.title}`).join('\n'));
+  })
+
+  // Listeners
+  els.search.addEventListener('input', e=>{ state.q = e.target.value; render(); });
+  els.type.addEventListener('change', e=>{ state.type = e.target.value; render(); });
+  els.genre.addEventListener('change', e=>{ state.genre = e.target.value; render(); });
+  els.sort.addEventListener('change', e=>{ state.sort = e.target.value; render(); });
+  els.close.addEventListener('click', closeModal);
+  els.modal.addEventListener('click', (e)=>{ if(e.target===els.modal) closeModal(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); });
+
+  // Init
+  render();
+  </script>
+</body>
+</html>
